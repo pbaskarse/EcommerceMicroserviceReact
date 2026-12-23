@@ -7,7 +7,6 @@ var builder = WebApplication.CreateBuilder(args);
 var connString = "Data Source=products.db";
 builder.Services.AddScoped<IDbConnection>(_ => new SqliteConnection(connString));
 
-
 var app = builder.Build();
 
 using (var db = new SqliteConnection(connString))
@@ -43,8 +42,6 @@ app.MapGet("/api/products/{id:int}", async (int id, IDbConnection db) =>
     return product is not null ? Results.Ok(product) : Results.NotFound();
 });
 
-
 app.Run();
-
 
 record Product(int Id, string Name, decimal Price, int Stock);

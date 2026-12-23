@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const GATEWAY_URL = 'http://localhost:5000/api';
+const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL || 'http://localhost:5000/api';
 
 export default function App() {
   const [products, setProducts] = useState([]);

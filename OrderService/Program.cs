@@ -7,9 +7,11 @@ var builder = WebApplication.CreateBuilder(args);
 var connString = "Data Source=orders.db";
 builder.Services.AddScoped<IDbConnection>(_ => new SqliteConnection(connString));
 
+// Reads ProductServiceUrl from Render/Docker env vars, defaults to localhost for local dev
+var productServiceUrl = builder.Configuration["ProductServiceUrl"] ?? "http://localhost:5001";
 builder.Services.AddHttpClient("ProductClient", client =>
 {
-    client.BaseAddress = new Uri("http://localhost:5001");
+    client.BaseAddress = new Uri(productServiceUrl);
 });
 
 var app = builder.Build();
@@ -27,8 +29,10 @@ using (var db = new SqliteConnection(connString))
         );
     """);
 }
+
 app.MapGet("/api/orders", async (IDbConnection db) =>
     await db.QueryAsync<Order>("SELECT * FROM Orders ORDER BY Id DESC"));
+
 app.MapPost("/api/orders", async (CreateOrderRequest req, IDbConnection db, IHttpClientFactory httpFactory) =>
 {
     var client = httpFactory.CreateClient("ProductClient");
@@ -47,9 +51,9 @@ app.MapPost("/api/orders", async (CreateOrderRequest req, IDbConnection db, IHtt
 
     return Results.Created($"/api/orders/{id}", new { Id = id, product.Name, req.Quantity, TotalPrice = total });
 });
+
 app.Run();
 
 record CreateOrderRequest(int ProductId, int Quantity);
 record ProductDto(int Id, string Name, decimal Price, int Stock);
 record Order(int Id, int ProductId, string ProductName, int Quantity, decimal TotalPrice, string CreatedAt);
-
