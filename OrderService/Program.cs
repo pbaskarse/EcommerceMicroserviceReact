@@ -1,0 +1,55 @@
+using System.Data;
+using Dapper;
+using Microsoft.Data.Sqlite;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connString = "Data Source=orders.db";
+builder.Services.AddScoped<IDbConnection>(_ => new SqliteConnection(connString));
+
+builder.Services.AddHttpClient("ProductClient", client =>
+{
+    client.BaseAddress = new Uri("http://localhost:5001");
+});
+
+var app = builder.Build();
+
+using (var db = new SqliteConnection(connString))
+{
+    db.Execute("""
+        CREATE TABLE IF NOT EXISTS Orders (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ProductId INTEGER NOT NULL,
+            ProductName TEXT NOT NULL,
+            Quantity INTEGER NOT NULL,
+            TotalPrice REAL NOT NULL,
+            CreatedAt TEXT NOT NULL
+        );
+    """);
+}
+app.MapGet("/api/orders", async (IDbConnection db) =>
+    await db.QueryAsync<Order>("SELECT * FROM Orders ORDER BY Id DESC"));
+app.MapPost("/api/orders", async (CreateOrderRequest req, IDbConnection db, IHttpClientFactory httpFactory) =>
+{
+    var client = httpFactory.CreateClient("ProductClient");
+    var product = await client.GetFromJsonAsync<ProductDto>($"/api/products/{req.ProductId}");
+    
+    if (product is null) return Results.BadRequest("Invalid Product ID");
+
+    var total = product.Price * req.Quantity;
+    var createdAt = DateTime.UtcNow.ToString("o");
+
+    var id = await db.ExecuteScalarAsync<int>("""
+        INSERT INTO Orders (ProductId, ProductName, Quantity, TotalPrice, CreatedAt)
+        VALUES (@ProductId, @ProductName, @Quantity, @TotalPrice, @CreatedAt);
+        SELECT last_insert_rowid();
+    """, new { req.ProductId, ProductName = product.Name, req.Quantity, TotalPrice = total, CreatedAt = createdAt });
+
+    return Results.Created($"/api/orders/{id}", new { Id = id, product.Name, req.Quantity, TotalPrice = total });
+});
+app.Run();
+
+record CreateOrderRequest(int ProductId, int Quantity);
+record ProductDto(int Id, string Name, decimal Price, int Stock);
+record Order(int Id, int ProductId, string ProductName, int Quantity, decimal TotalPrice, string CreatedAt);
+
