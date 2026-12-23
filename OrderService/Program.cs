@@ -56,4 +56,13 @@ app.Run();
 
 record CreateOrderRequest(int ProductId, int Quantity);
 record ProductDto(int Id, string Name, decimal Price, int Stock);
-record Order(int Id, int ProductId, string ProductName, int Quantity, decimal TotalPrice, string CreatedAt);
+class Order
+{
+    public int Id { get; set; }
+    public int ProductId { get; set; }
+    public string ProductName { get; set; } = "";
+    public int Quantity { get; set; }
+    public decimal TotalPrice { get; set; }
+    public string CreatedAt { get; set; } = "";
+}
+

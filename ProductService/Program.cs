@@ -44,4 +44,11 @@ app.MapGet("/api/products/{id:int}", async (int id, IDbConnection db) =>
 
 app.Run();
 
-record Product(int Id, string Name, decimal Price, int Stock);
+class Product
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public decimal Price { get; set; }
+    public int Stock { get; set; }
+}
+
