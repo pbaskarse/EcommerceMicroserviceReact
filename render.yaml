@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: product-service
+    runtime: docker
+    rootDir: ProductService
+    plan: free
+
+  - type: web
+    name: order-service
+    runtime: docker
+    rootDir: OrderService
+    plan: free
+    envVars:
+      - key: ProductServiceUrl
+        value: https://onrender.com
+
+  - type: web
+    name: ecommerce-gateway
+    runtime: docker
+    rootDir: ApiGateway
+    plan: free
+    envVars:
+      - key: AllowedOrigin
+        value: https://onrender.com
+      - key: ReverseProxy__Clusters__products-cluster__Destinations__d1__Address
+        value: https://onrender.com
+      - key: ReverseProxy__Clusters__orders-cluster__Destinations__d1__Address
+        value: https://onrender.com
+
+  - type: web
+    name: ecommerce-client
+    runtime: static
+    rootDir: client
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_GATEWAY_URL
+        value: https://onrender.com
