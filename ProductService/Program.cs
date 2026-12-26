@@ -11,14 +11,21 @@ var app = builder.Build();
 
 using (var db = new SqliteConnection(connString))
 {
-    db.Execute("""
-        CREATE TABLE IF NOT EXISTS Products (
-            Id INTEGER PRIMARY KEY AUTOINCREMENT,
-            Name TEXT NOT NULL,
-            Price REAL NOT NULL,
-            Stock INTEGER NOT NULL
-        );
-    """);
+    db.Open();
+    var version = db.ExecuteScalar<int>("PRAGMA user_version;");
+
+    if (version < 1)
+    {
+        db.Execute("""
+            CREATE TABLE IF NOT EXISTS Products (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Name TEXT NOT NULL,
+                Price REAL NOT NULL,
+                Stock INTEGER NOT NULL
+            );
+            PRAGMA user_version = 1;
+        """);
+    }
 
     var count = db.ExecuteScalar<int>("SELECT COUNT(*) FROM Products");
     if (count == 0)

@@ -18,6 +18,10 @@ var app = builder.Build();
 
 using (var db = new SqliteConnection(connString))
 {
+    db.Open();
+    var version = db.ExecuteScalar<int>("PRAGMA user_version;");
+    if (version < 1)
+    {
     db.Execute("""
         CREATE TABLE IF NOT EXISTS Orders (
             Id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,7 +31,9 @@ using (var db = new SqliteConnection(connString))
             TotalPrice REAL NOT NULL,
             CreatedAt TEXT NOT NULL
         );
+        PRAGMA user_version = 1;
     """);
+    }
 }
 
 app.MapGet("/api/orders", async (IDbConnection db) =>
