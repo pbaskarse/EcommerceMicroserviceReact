@@ -4,7 +4,14 @@ using Microsoft.Data.Sqlite;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connString = "Data Source=products.db";
+var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+builder.WebHost.UseUrls($"http://0.0.0:{port}");
+
+// Store SQLite DB in /tmp so Render's container always has instant read/write access
+var dbPath = Path.Combine(Path.GetTempPath(), "products.db");
+var connString = $"Data Source={dbPath}";
+
+SqlMapper.AddTypeHandler(new DecimalTypeHandler());
 builder.Services.AddScoped<IDbConnection>(_ => new SqliteConnection(connString));
 
 var app = builder.Build();
@@ -59,3 +66,11 @@ class Product
     public int Stock { get; set; }
 }
 
+class DecimalTypeHandler : SqlMapper.TypeHandler<decimal>
+{
+    public override void SetValue(IDbDataParameter parameter, decimal value)
+        => parameter.Value = value;
+
+    public override decimal Parse(object value)
+        => Convert.ToDecimal(value);
+}
