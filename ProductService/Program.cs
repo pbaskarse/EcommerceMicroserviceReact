@@ -39,9 +39,10 @@ using (var db = new SqliteConnection(connString))
     {
         db.Execute("""
             INSERT INTO Products (Name, Price, Stock) VALUES 
-            ('Mechanical Keyboard', 3499.00, 15),
+            ('Keyboard', 3499.00, 15),
             ('Wireless Mouse', 1299.00, 30),
-            ('USB-C Hub', 1999.00, 20);
+            ('Laptop Charger', 1299.00, 30),
+            ('USB-Cable', 1999.00, 20);
         """);
     }
 }
